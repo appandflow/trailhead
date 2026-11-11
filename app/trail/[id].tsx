@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Transition from 'react-native-screen-transitions';
 
@@ -9,19 +8,20 @@ import { RouteMap } from '@/src/components/RouteMap';
 import { difficultyColor, difficultyLabel } from '@/src/components/TrailCard';
 import { getTrail, trailPhotoUrl } from '@/src/data/trails';
 import { formatDistance, formatDuration, formatElevation } from '@/src/lib/format';
+import type { RootStackParamList } from '@/src/navigation';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { radius, spacing, useTheme } from '@/src/theme';
 
 function TrailBackButton() {
   const { colors } = useTheme();
-  const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back to trails"
-      onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+      onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Trails' })}
       style={({ pressed }) => ({
         position: 'absolute',
         top: insets.top + spacing.sm,
@@ -42,7 +42,7 @@ function TrailBackButton() {
 }
 
 export default function TrailDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useRoute<RouteProp<RootStackParamList, 'Trail'>>().params;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const units = useSettingsStore((s) => s.units);
@@ -83,11 +83,7 @@ export default function TrailDetailScreen() {
         >
           <Image
             source={{ uri: trailPhotoUrl(trail, 900) }}
-            placeholder={{ uri: trailPhotoUrl(trail, 320) }}
-            placeholderContentFit="cover"
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            transition={0}
+            resizeMode="cover"
             style={{ width: '100%', height: '100%' }}
             accessibilityIgnoresInvertColors
           />

@@ -8,8 +8,8 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons, type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Canvas, RoundedRect } from '@shopify/react-native-skia';
 import { format, startOfMonth, subMonths } from 'date-fns';
 
@@ -183,12 +183,13 @@ function HikeRow({ hike }: { hike: Hike }) {
   const distance = formatDistance(hike.distanceMeters, units);
   const duration = formatDuration(hike.durationSeconds);
   const ascent = formatElevation(hike.elevationGainMeters, units);
+  const navigation = useNavigation();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${hike.title}, ${date}, ${distance}, ${duration}, ${ascent} of ascent`}
-      onPress={() => router.push(`/hike/${hike.id}`)}
+      onPress={() => navigation.navigate('Hike', { id: hike.id })}
       style={({ pressed }) => [
         styles.row,
         {
@@ -213,7 +214,7 @@ function HikeRow({ hike }: { hike: Hike }) {
   );
 }
 
-function RowStat({ icon, value }: { icon: keyof typeof Ionicons.glyphMap; value: string }) {
+function RowStat({ icon, value }: { icon: IoniconsIconName; value: string }) {
   const { colors } = useTheme();
   return (
     <View style={styles.rowStat}>
@@ -225,6 +226,7 @@ function RowStat({ icon, value }: { icon: keyof typeof Ionicons.glyphMap; value:
 
 function EmptyState() {
   const { colors } = useTheme();
+  const navigation = useNavigation();
   return (
     <View style={styles.empty}>
       <Ionicons name="map-outline" size={44} color={colors.textMuted} />
@@ -234,7 +236,7 @@ function EmptyState() {
       </Text>
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push('/record')}
+        onPress={() => navigation.navigate('Tabs', { screen: 'Record' })}
         style={[styles.retryButton, { backgroundColor: colors.primary }]}
       >
         <Text style={[styles.retryLabel, { color: colors.textInverse }]}>Record a hike</Text>

@@ -1,7 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
-import { BlurTargetView } from "expo-blur";
-import { useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { EmptyState } from "@/src/components/EmptyState";
@@ -34,7 +33,6 @@ interface TrailRow {
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<TrailRow>);
 
 export default function TrailsScreen() {
-  const blurTargetRef = useRef<View>(null);
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState<string | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
@@ -121,7 +119,6 @@ export default function TrailsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <SearchFilterControls
-        blurTarget={Platform.OS === "android" ? blurTargetRef : undefined}
         query={query}
         onQueryChange={setQuery}
         sort={sort}
@@ -175,11 +172,7 @@ export default function TrailsScreen() {
         </FilterSection>
       </SearchFilterControls>
 
-      {Platform.OS === "android" ? (
-        <BlurTargetView ref={blurTargetRef} style={{ flex: 1 }}>
-          {trailList}
-        </BlurTargetView>
-      ) : trailList}
+      {trailList}
     </View>
   );
 }

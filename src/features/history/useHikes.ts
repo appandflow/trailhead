@@ -33,10 +33,10 @@ export function useHike(id: string) {
   return useQuery<HikeDetail | null>({
     queryKey: hikeKeys.detail(id),
     enabled: id.length > 0,
-    queryFn: () => {
-      const hike = db.select().from(hikes).where(eq(hikes.id, id)).get();
+    queryFn: async () => {
+      const hike = await db.select().from(hikes).where(eq(hikes.id, id)).get();
       if (!hike) return null;
-      const points = db
+      const points = await db
         .select()
         .from(hikePoints)
         .where(eq(hikePoints.hikeId, id))

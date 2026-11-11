@@ -2,25 +2,26 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRouter } from 'expo-router';
-import * as Crypto from 'expo-crypto';
-import * as Location from 'expo-location';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import Geolocation from '@react-native-community/geolocation';
+import { useNavigation, type CompositeNavigationProp } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { format } from 'date-fns';
 
 import { db } from '@/src/db/client';
 import { hikePoints, hikes } from '@/src/db/schema';
 import { RecordSheet } from '@/src/features/record/RecordSheet';
 import {
+  getLastKnownPosition,
   getLocationPermissions,
   requestLocationPermissions,
-  startBackgroundLocation,
-  stopBackgroundLocation,
   toGeoPoint,
   TRACKING_OPTIONS,
   type LocationPermissionResult,
-} from '@/src/features/record/locationTask';
+} from '@/src/features/record/location';
 import { boundingRegion, elevationGainMeters, routeDistanceMeters } from '@/src/lib/geo';
+import type { RootStackParamList, TabParamList } from '@/src/navigation';
 import { useRecordingStore } from '@/src/store/recordingStore';
 import { radius, spacing, useTheme } from '@/src/theme';
 
@@ -28,14 +29,22 @@ const DEFAULT_REGION = boundingRegion([]);
 const FOCUSED_DELTA = 0.01;
 const POINT_INSERT_CHUNK = 400;
 
+type RecordNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<TabParamList, 'Record'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
+
+function createHikeId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function RecordScreen() {
   const { colors, name } = useTheme();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const mapRef = useRef<MapView>(null);
 
   const status = useRecordingStore((state) => state.status);
-  const navigation = useNavigation();
+  const navigation = useNavigation<RecordNavigation>();
   const points = useRecordingStore((state) => state.points);
   const elapsedSeconds = useRecordingStore((state) => state.elapsedSeconds);
   const distanceMeters = useRecordingStore((state) => state.getDistanceMeters());
@@ -56,7 +65,6 @@ export default function RecordScreen() {
   const [saving, setSaving] = useState(false);
 
   const hasForeground = permission?.foreground === true;
-  const usesBackgroundTask = permission?.background === true;
   const blocked = permission != null && !permission.foreground && !permission.canAskAgain;
 
   const refreshPermissions = useCallback(async () => {
@@ -73,7 +81,7 @@ export default function RecordScreen() {
         if (!active) return;
         setPermission(result);
         if (!result.foreground) return;
-        const last = await Location.getLastKnownPositionAsync();
+        const last = await getLastKnownPosition();
         if (!active || !last) return;
         setStartRegion({ latitude: last.coords.latitude, longitude: last.coords.longitude });
       } catch (error) {
@@ -104,8 +112,6 @@ export default function RecordScreen() {
     return () => clearInterval(interval);
   }, [status, tick]);
 
-  // Background updates are toggled by status rather than by the action handlers so
-  // that a pause really stops the GPS instead of just dropping the fixes.
   // Recording is a focused mode: the tab bar gets out of the way so the map and
   // the live stats own the screen, and comes back when the hike is saved.
   useEffect(() => {
@@ -114,26 +120,14 @@ export default function RecordScreen() {
   }, [navigation, status]);
 
   useEffect(() => {
-    if (!usesBackgroundTask) return;
-    if (status === 'recording') startBackgroundLocation();
-    else stopBackgroundLocation();
-  }, [status, usesBackgroundTask]);
-
-  useEffect(() => {
-    if (status !== 'recording' || !hasForeground || usesBackgroundTask) return;
-    let subscription: Location.LocationSubscription | null = null;
-    let cancelled = false;
-    Location.watchPositionAsync(TRACKING_OPTIONS, (location) => appendPoint(toGeoPoint(location)))
-      .then((next) => {
-        if (cancelled) next.remove();
-        else subscription = next;
-      })
-      .catch((error) => console.warn('Could not watch position', error));
-    return () => {
-      cancelled = true;
-      subscription?.remove();
-    };
-  }, [appendPoint, hasForeground, status, usesBackgroundTask]);
+    if (status !== 'recording' || !hasForeground) return;
+    const watchId = Geolocation.watchPosition(
+      (position) => appendPoint(toGeoPoint(position)),
+      (error) => console.warn('Could not watch position', error),
+      TRACKING_OPTIONS,
+    );
+    return () => Geolocation.clearWatch(watchId);
+  }, [appendPoint, hasForeground, status]);
 
   const latest = points.length > 0 ? points[points.length - 1] : null;
   useEffect(() => {
@@ -183,10 +177,10 @@ export default function RecordScreen() {
 
     setSaving(true);
     try {
-      const id = Crypto.randomUUID();
+      const id = createHikeId();
       const trimmedNotes = notes.trim();
-      db.transaction((tx) => {
-        tx.insert(hikes)
+      await db.transaction(async (tx) => {
+        await tx.insert(hikes)
           .values({
             id,
             trailId: null,
@@ -199,7 +193,7 @@ export default function RecordScreen() {
           })
           .run();
         for (let i = 0; i < recorded.length; i += POINT_INSERT_CHUNK) {
-          tx.insert(hikePoints)
+          await tx.insert(hikePoints)
             .values(
               recorded.slice(i, i + POINT_INSERT_CHUNK).map((point) => ({
                 hikeId: id,
@@ -213,14 +207,14 @@ export default function RecordScreen() {
         }
       });
       discard();
-      router.push({ pathname: '/hike/[id]', params: { id } });
+      navigation.navigate('Hike', { id });
     } catch (error) {
       console.warn('Could not save hike', error);
       Alert.alert('Could not save hike', 'Something went wrong writing this hike to your device.');
     } finally {
       setSaving(false);
     }
-  }, [discard, notes, router]);
+  }, [discard, navigation, notes]);
 
   if (blocked) {
     return (
@@ -286,7 +280,7 @@ export default function RecordScreen() {
         ) : null}
       </MapView>
 
-      {status !== 'idle' && !usesBackgroundTask ? (
+      {status !== 'idle' ? (
         <View
           style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >

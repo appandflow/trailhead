@@ -8,9 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Constants from 'expo-constants';
 
 import { resetDatabase } from '@/src/db/client';
 import { seedHikesIfEmpty } from '@/src/db/seed';
@@ -18,6 +17,7 @@ import { hikeKeys, useHikeCount } from '@/src/features/history/useHikes';
 import type { DistanceUnit } from '@/src/lib/format';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { radius, spacing, useTheme } from '@/src/theme';
+import { version } from '@/package.json';
 
 const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
   { value: 'metric', label: 'Metric' },
@@ -152,7 +152,7 @@ export default function SettingsScreen() {
         <View style={styles.rowInner}>
           <RowLabel icon="information-circle-outline" title="Version" />
           <Text style={[styles.value, { color: colors.textMuted }]}>
-            {Constants.expoConfig?.version ?? '1.0.0'}
+            {version}
           </Text>
         </View>
       </Section>
@@ -178,7 +178,7 @@ function RowLabel({
   subtitle,
   danger = false,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IoniconsIconName;
   title: string;
   subtitle?: string;
   danger?: boolean;

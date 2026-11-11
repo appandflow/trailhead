@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -7,14 +7,15 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { format } from 'date-fns';
 
 import { ElevationChart, type ElevationPoint } from '@/src/components/ElevationChart';
 import { StatCard } from '@/src/components/StatCard';
 import { useHike } from '@/src/features/history/useHikes';
+import type { RootStackParamList } from '@/src/navigation';
 import { formatDistance, formatDuration, formatElevation, formatPace } from '@/src/lib/format';
 import { boundingRegion, computeSplits, haversineMeters, type GeoPoint } from '@/src/lib/geo';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -24,11 +25,17 @@ const MAP_HEIGHT = 220;
 const CHART_HEIGHT = 160;
 
 export default function HikeDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useRoute<RouteProp<RootStackParamList, 'Hike'>>().params;
+  const navigation = useNavigation();
   const { colors, name } = useTheme();
   const units = useSettingsStore((s) => s.units);
   const { data, isPending } = useHike(id ?? '');
   const [chartWidth, setChartWidth] = useState(0);
+  const title = data?.hike.title;
+
+  useLayoutEffect(() => {
+    if (title) navigation.setOptions({ title });
+  }, [navigation, title]);
 
   const route = useMemo<GeoPoint[]>(
     () =>
@@ -70,7 +77,6 @@ export default function HikeDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: hike.title }} />
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}

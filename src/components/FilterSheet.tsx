@@ -1,4 +1,4 @@
-import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import {
@@ -211,8 +211,7 @@ export function FilterSheet({
                   scrollFadeStyle,
                 ]}
               >
-                <LinearGradient
-                  colors={[colors.surface, `${colors.surface}00`]}
+                <Svg
                   style={{
                     position: "absolute",
                     top: 0,
@@ -220,7 +219,15 @@ export function FilterSheet({
                     bottom: 0,
                     left: 0,
                   }}
-                />
+                >
+                  <Defs>
+                    <LinearGradient id="scroll-fade" x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={colors.surface} />
+                      <Stop offset="1" stopColor={colors.surface} stopOpacity={0} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill="url(#scroll-fade)" />
+                </Svg>
               </Animated.View>
             </View>
             <View

@@ -1,38 +1,26 @@
-import { Fragment, useEffect, type ComponentProps, type ComponentType } from 'react';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as SplashScreen from 'expo-splash-screen';
-import Transition, { withScreenTransitions, type NativeStackAdapterOptions, type ScreenTransitionConfig } from 'react-native-screen-transitions';
+import Transition, { withScreenTransitions, type ScreenTransitionConfig } from 'react-native-screen-transitions';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import TabsLayout from '@/app/(tabs)/_layout';
+import HikeDetailScreen from '@/app/hike/[id]';
+import TrailDetailScreen from '@/app/trail/[id]';
 import { initializeDatabase } from '@/src/db/client';
 import { seedHikesIfEmpty } from '@/src/db/seed';
+import type { RootStackParamList } from '@/src/navigation';
 import { useTheme } from '@/src/theme';
-
-SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
 });
 
-// Adapt Expo Router's own stack so its routing and navigation context stay intact.
-const TransitionStack = withScreenTransitions({
-  Navigator: Stack,
-  Screen: Stack.Screen,
-  Group: Fragment,
-}).Navigator;
-
-type RouterScreenProps = ComponentProps<typeof Stack.Screen>;
-type RouterScreenOptionsCallback = Extract<RouterScreenProps['options'], (...args: never[]) => unknown>;
-type TransitionScreenOptions = NativeStackAdapterOptions<ReturnType<RouterScreenOptionsCallback>>;
-
-// The adapter accepts gesture directions beyond Expo Router's native-stack types.
-const TransitionScreen = Stack.Screen as ComponentType<Omit<RouterScreenProps, 'options'> & {
-  options?: TransitionScreenOptions | ((props: Parameters<RouterScreenOptionsCallback>[0]) => TransitionScreenOptions);
-}>;
+const Stack = withScreenTransitions(createNativeStackNavigator<RootStackParamList>());
 
 function trailTransition(id: string) {
   return {
@@ -58,48 +46,42 @@ export default function RootLayout() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    let active = true;
-    SplashScreen.hideAsync()
-      .then(() => {
-        if (active && __DEV__) console.info('[stim:readiness] ready');
-      })
-      .catch(console.error);
-    return () => {
-      active = false;
-    };
+    if (__DEV__) console.info('[stim:readiness] ready');
   }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
-          <TransitionStack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.surface },
-              headerTintColor: colors.text,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <TransitionScreen
-              name="trail/[id]"
-              options={({ route }) => {
-                const id = (route.params as { id?: string } | undefined)?.id;
-                return {
-                  title: 'Trail',
-                  headerShown: false,
-                  // Keep the list visible behind the library's animated content and backdrop.
-                  contentStyle: { backgroundColor: 'transparent' },
-                  ...(id && !reducedMotion
-                    ? { ...trailTransition(id), enableTransitions: true }
-                    : { animation: 'none' as const }),
-                };
+          <StatusBar barStyle={name === 'dark' ? 'light-content' : 'dark-content'} />
+          <NavigationContainer>
+            <Stack.Navigator
+              screenOptions={{
+                headerStyle: { backgroundColor: colors.surface },
+                headerTintColor: colors.text,
+                contentStyle: { backgroundColor: colors.background },
               }}
-            />
-            <Stack.Screen name="hike/[id]" options={{ title: 'Hike' }} />
-            <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
-          </TransitionStack>
+            >
+              <Stack.Screen name="Tabs" component={TabsLayout} options={{ headerShown: false }} />
+              <Stack.Screen
+                name="Trail"
+                component={TrailDetailScreen}
+                options={({ route }) => {
+                  const id = route.params?.id;
+                  return {
+                    title: 'Trail',
+                    headerShown: false,
+                    // Keep the list visible behind the library's animated content and backdrop.
+                    contentStyle: { backgroundColor: 'transparent' },
+                    ...(id && !reducedMotion
+                      ? { ...trailTransition(id), enableTransitions: true }
+                      : { animation: 'none' as const }),
+                  };
+                }}
+              />
+              <Stack.Screen name="Hike" component={HikeDetailScreen} options={{ title: 'Hike' }} />
+            </Stack.Navigator>
+          </NavigationContainer>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

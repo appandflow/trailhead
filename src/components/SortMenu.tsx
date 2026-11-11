@@ -1,6 +1,4 @@
-import type { MenuComponentProps } from "@expo/ui/community/menu";
-import { BlurView } from "expo-blur";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Dimensions,
   Modal,
@@ -9,6 +7,8 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -23,13 +23,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/src/theme";
 
-type Props = Pick<MenuComponentProps, "actions" | "children" | "onPressAction" | "style"> & {
-  blurTarget?: RefObject<View | null>;
+type Props = {
+  actions: { id?: string; title: string; state?: "on" | "off" }[];
+  children?: ReactNode;
+  onPressAction?: (event: { nativeEvent: { event: string } }) => void;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** Android counterpart only; SearchFilterControls still uses native MenuView on iOS. */
-export function AndroidSortMenu({ actions, children, onPressAction, style, blurTarget }: Props) {
-  const { name, colors } = useTheme();
+export function SortMenu({ actions, children, onPressAction, style }: Props) {
+  const { colors } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const triggerRef = useRef<View>(null);
@@ -144,13 +146,7 @@ export function AndroidSortMenu({ actions, children, onPressAction, style, blurT
                 animatedStyle,
               ]}
             >
-              <BlurView
-                blurTarget={blurTarget}
-                blurMethod="dimezisBlurViewSdk31Plus"
-                tint={name === "dark" ? "systemThinMaterialDark" : "light"}
-                intensity={80}
-                style={{ flex: 1, borderRadius: 28, overflow: "hidden" }}
-              >
+              <View style={{ flex: 1, borderRadius: 28, overflow: "hidden", backgroundColor: colors.surface }}>
                 <ScrollView
                   style={{ backgroundColor: `${colors.surface}99` }}
                   bounces={false}
@@ -193,7 +189,7 @@ export function AndroidSortMenu({ actions, children, onPressAction, style, blurT
                     </Pressable>
                   ))}
                 </ScrollView>
-              </BlurView>
+              </View>
             </Animated.View>
           </View>
         </Modal>

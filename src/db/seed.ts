@@ -1,3 +1,4 @@
+import type { Scalar } from '@op-engineering/op-sqlite';
 import { sql } from 'drizzle-orm';
 import { db, sqliteDb } from './client';
 import { hikes, hikePoints } from './schema';
@@ -10,8 +11,7 @@ import { elevationGainMeters, haversineMeters, routeDistanceMeters } from '../li
  * install always produces the same log.
  */
 export function seedHikesIfEmpty(): void {
-  const existing = sqliteDb.getFirstSync<{ count: number }>('SELECT COUNT(*) as count FROM hikes');
-  if (existing && existing.count > 0) return;
+  if (hikeCount() > 0) return;
 
   // mulberry32: a naive LCG visibly repeats over the few hundred draws below.
   let state = 424242;
@@ -78,17 +78,23 @@ export function seedHikesIfEmpty(): void {
     });
   }
 
-  db.transaction((tx) => {
-    tx.insert(hikes).values(rows).run();
-    for (let i = 0; i < pointRows.length; i += 400) {
-      tx.insert(hikePoints).values(pointRows.slice(i, i + 400)).run();
-    }
-  });
+  const inserts = [db.insert(hikes).values(rows).toSQL()];
+  for (let i = 0; i < pointRows.length; i += 400) {
+    inserts.push(db.insert(hikePoints).values(pointRows.slice(i, i + 400)).toSQL());
+  }
+  sqliteDb.executeSync('BEGIN');
+  try {
+    for (const insert of inserts) sqliteDb.executeSync(insert.sql, insert.params as Scalar[]);
+    sqliteDb.executeSync('COMMIT');
+  } catch (error) {
+    sqliteDb.executeSync('ROLLBACK');
+    throw error;
+  }
 }
 
 export function hikeCount(): number {
-  const row = sqliteDb.getFirstSync<{ count: number }>('SELECT COUNT(*) as count FROM hikes');
-  return row?.count ?? 0;
+  const { rows } = sqliteDb.executeSync('SELECT COUNT(*) as count FROM hikes');
+  return Number(rows[0]?.count ?? 0);
 }
 
 export const __sqlHelpers = { sql };

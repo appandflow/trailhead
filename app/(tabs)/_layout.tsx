@@ -1,7 +1,16 @@
-import { Tabs, useIsFocused } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useIsFocused } from '@react-navigation/native';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { Image, Platform, View } from 'react-native';
+import type { TabParamList } from '@/src/navigation';
 import { useTheme } from '@/src/theme';
+
+import HistoryScreen from './history';
+import TrailsScreen from './index';
+import RecordScreen from './record';
+import SettingsScreen from './settings';
+
+const Tabs = createBottomTabNavigator<TabParamList>();
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -12,7 +21,7 @@ export default function TabsLayout() {
       accessibilityElementsHidden={!focused}
       importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
     >
-      <Tabs
+      <Tabs.Navigator
         screenOptions={{
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textMuted,
@@ -23,7 +32,8 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen
-          name="index"
+          name="Trails"
+          component={TrailsScreen}
           options={{
             title: 'Trails',
             headerTitleAlign: Platform.OS === 'android' ? 'center' : undefined,
@@ -41,27 +51,30 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="record"
+          name="Record"
+          component={RecordScreen}
           options={{
             title: 'Record',
             tabBarIcon: ({ color, size }) => <Ionicons name="radio-button-on" color={color} size={size} />,
           }}
         />
         <Tabs.Screen
-          name="history"
+          name="History"
+          component={HistoryScreen}
           options={{
             title: 'History',
             tabBarIcon: ({ color, size }) => <Ionicons name="time-outline" color={color} size={size} />,
           }}
         />
         <Tabs.Screen
-          name="settings"
+          name="Settings"
+          component={SettingsScreen}
           options={{
             title: 'Settings',
             tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={color} size={size} />,
           }}
         />
-      </Tabs>
+      </Tabs.Navigator>
     </View>
   );
 }

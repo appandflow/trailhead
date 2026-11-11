@@ -1,8 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useState } from 'react';
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Transition from 'react-native-screen-transitions';
 
 import { trailPhotoUrl, type Difficulty, type Trail } from '@/src/data/trails';
@@ -39,7 +38,7 @@ interface TrailCardProps {
 
 export function TrailCard({ trail, distanceMeters }: TrailCardProps) {
   const { colors } = useTheme();
-  const router = useRouter();
+  const navigation = useNavigation();
   const units = useSettingsStore((s) => s.units);
   const accent = difficultyColor(trail.difficulty, colors);
   const [pressed, setPressed] = useState(false);
@@ -47,7 +46,7 @@ export function TrailCard({ trail, distanceMeters }: TrailCardProps) {
   return (
     <TrailCardBoundary
       id={`trail-${trail.id}`}
-      onPress={() => router.push({ pathname: '/trail/[id]', params: { id: trail.id } })}
+      onPress={() => navigation.navigate('Trail', { id: trail.id })}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       accessibilityRole="button"
@@ -61,12 +60,10 @@ export function TrailCard({ trail, distanceMeters }: TrailCardProps) {
         style={[styles.photo, { backgroundColor: colors.surfaceAlt }]}
       >
         <Image
+          key={trail.id}
           source={{ uri: trailPhotoUrl(trail, 320) }}
           style={styles.photoImage}
-          contentFit="cover"
-          recyclingKey={trail.id}
-          transition={150}
-          cachePolicy="memory-disk"
+          resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
       </Transition.Boundary.Target>
