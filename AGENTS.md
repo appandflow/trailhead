@@ -1,25 +1,25 @@
 # Trailhead
 
-A hike recording and trail browsing app. Expo SDK 58, React Native 0.88,
-TypeScript, expo-router.
+A hike recording and trail browsing app. Bare React Native 0.88 (React Native
+Community CLI), TypeScript, React Navigation.
 
 ## Layout
 
 ```
-app/                    expo-router routes
-  _layout.tsx           providers: gesture handler, safe area, react-query, db init
-  (tabs)/               Trails, Record, History, Settings
+index.js                registers app/_layout.tsx as the Trailhead root component
+app/                    screens, laid out like file routes
+  _layout.tsx           providers, db init, root stack navigator
+  (tabs)/               bottom tabs: Trails, Record, History, Settings
   trail/[id].tsx        trail detail
   hike/[id].tsx         recorded hike detail
 src/
   theme/                useTheme(), palettes, spacing, radius
   data/trails.ts        200 seed trails with route geometry (trails.json)
-  db/                   expo-sqlite + drizzle: schema, client, seed
+  db/                   op-sqlite + drizzle: schema, client, seed
   lib/                  geo math (haversine, gain, splits) and unit formatting
   store/                zustand stores (settings, in-progress recording)
   components/           shared presentational components
   features/             screen-specific hooks and pieces
-bench/                  benchmark harness (npm run bench)
 ios/  android/          committed native projects
 ```
 
@@ -32,11 +32,10 @@ ios/  android/          committed native projects
 
 ## Native setup
 
-This project is in the bare workflow: `ios/` and `android/` are committed and
-`expo prebuild` is **not** part of the build. Native configuration is changed by
-editing the native projects directly, or by changing `app.json` and re-running
-prebuild deliberately — which will overwrite local native edits, so check what is
-already in the native projects first.
+This is a bare React Native project: `ios/` and `android/` are committed and
+are the source of truth for native configuration. Edit them directly. Metro
+uses `@react-native/metro-config`; `@/` is resolved by
+`babel-plugin-module-resolver`.
 
 Android map tiles need a Google Maps API key in `.env` as
 `GOOGLE_MAPS_API_KEY`. Copy `.env.example` to `.env` to supply one.
@@ -48,16 +47,12 @@ repo-root `.env`. The app builds without a key and shows blank map tiles.
 ```bash
 npm ci
 bundle install
-npx expo run:ios       # or: npx expo run:android
+cd ios && bundle exec pod install && cd ..
+npx react-native run-ios       # or: npx react-native run-android
 ```
 
 The repository pins Ruby 3.3.4 and CocoaPods 1.16.2. Run CocoaPods commands
 through Bundler, for example `cd ios && bundle exec pod install`.
-
-`eas.json` carries two development profiles: `development` (Android emulator,
-iOS device) and `development-simulator` (iOS simulator). EAS builds and EAS
-Simulator sessions need membership of the `appandflow` Expo account, so they
-cost nothing to a reader of this repository; local builds need no account.
 
 Note that `-derivedDataPath ios/build` collides with React Native's codegen output
 in `ios/build/generated`. Use a derived data path outside `ios/build`, and re-run

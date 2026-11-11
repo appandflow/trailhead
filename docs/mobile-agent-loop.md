@@ -27,8 +27,8 @@ native output, and `.env` from the main checkout. Wait for it to exit 0 before
 `stim start`. It never copies uncommitted tracked changes.
 Android builds without `GOOGLE_MAPS_API_KEY`, but map tiles are blank.
 
-Trailhead commits `ios/` and `android/`. Make native changes in those projects;
-do not run Expo prebuild. Run `stim ios` or `stim android` again after a native
+Trailhead is a bare React Native app that commits `ios/` and `android/`. Make
+native changes in those projects. Run `stim ios` or `stim android` again after a native
 input changes. JavaScript and TypeScript changes use Fast Refresh.
 
 ## Validate before and after
