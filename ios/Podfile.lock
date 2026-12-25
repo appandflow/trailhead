@@ -2990,7 +2990,7 @@ SPEC CHECKSUMS:
   ExpoLinking: 370b84a772e67cf92c56ae7c881e5fc401975cc2
   ExpoLocation: 3d018400d3a8f57f9c9a4d7404c70a3aa3c22359
   ExpoLogBox: 4b6c8013f36ae1ea7c80e8e2af3230d4dd96b321
-  ExpoModulesCore: 8093bef5e1300c29caca315ee15670139f82e04c
+  ExpoModulesCore: 9ac8b2690b69067065fb09dc9194b9e4ac2ee90b
   ExpoModulesJSI: cfe8d76b876f05ecc7ac59d50b6facacc9de058c
   ExpoModulesWorklets: 9686fddd3a4ac5c48a913c0dd252a5db58e7a294
   ExpoModulesWorkletsAdapter: 06a2cdd868324668831f73e2339f84309ed84b93
